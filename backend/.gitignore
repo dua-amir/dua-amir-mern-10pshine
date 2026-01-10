@@ -1,2 +1,4 @@
+# Ignore dependencies and files we don't need to track
 /node_modules
 .env
+API-testing
