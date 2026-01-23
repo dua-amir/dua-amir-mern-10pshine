@@ -19,7 +19,7 @@ api.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // Response interceptor for handling errors
@@ -32,7 +32,7 @@ api.interceptors.response.use(
       window.location.href = "/login";
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 const authService = {
@@ -82,6 +82,12 @@ const authService = {
   // Verify token
   verifyToken: async (token) => {
     const response = await api.post("/auth/verify-token", { token });
+    return response.data;
+  },
+
+  // Change password
+  changePassword: async (data) => {
+    const response = await api.post("/auth/change-password", data);
     return response.data;
   },
 };
