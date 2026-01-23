@@ -28,9 +28,11 @@ app.get("/", (req, res) => {
 
 // Import Routes
 const authRoutes = require("./routes/authRoutes");
+const noteRoutes = require("./routes/noteRoutes");
 
 // Mount Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/notes", noteRoutes);
 
 // Error Handler Middleware (must be last)
 const errorHandler = require("./middleware/errorHandler");
