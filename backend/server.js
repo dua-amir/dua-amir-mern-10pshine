@@ -16,7 +16,12 @@ dotenv.config();
 const app = express();
 
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+  }),
+);
 app.use(express.json()); // To parse JSON bodies
 app.use(cookieParser());
 
@@ -28,7 +33,7 @@ app.get("/", (req, res) => {
 
 // Import Routes
 const authRoutes = require("./routes/authRoutes");
-const noteRoutes = require("./routes/noteRoutes");
+const noteRoutes = require("./routes/notes"); // Use only the merged router
 
 // Mount Routes
 app.use("/api/auth", authRoutes);
