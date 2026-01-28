@@ -16,8 +16,10 @@ const noteSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    pinned: { type: Boolean, default: false },
+    favorite: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Note", noteSchema);
