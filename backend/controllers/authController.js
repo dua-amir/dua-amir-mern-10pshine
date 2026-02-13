@@ -1,7 +1,10 @@
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
 const pino = require("pino");
+const nodemailer = require("nodemailer");
 
 const logger = pino({
   transport: {
@@ -11,6 +14,23 @@ const logger = pino({
     },
   },
 });
+
+// Configure email transporter
+const createTransporter = () => {
+  return nodemailer.createTransport({
+    service: "gmail",
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+    tls: {
+      rejectUnauthorized: false,
+    },
+  });
+};
 
 // Generate JWT Token
 const generateToken = (id) => {
@@ -158,9 +178,11 @@ exports.forgotPassword = async (req, res, next) => {
 
     if (!user) {
       logger.warn(`Forgot password attempt for non-existent email: ${email}`);
-      return res.status(404).json({
-        success: false,
-        message: "No user found with this email",
+      // Don't reveal that user doesn't exist for security
+      return res.status(200).json({
+        success: true,
+        message:
+          "If an account with that email exists, we have sent a password reset link.",
       });
     }
 
@@ -170,18 +192,55 @@ exports.forgotPassword = async (req, res, next) => {
 
     logger.info(`Password reset token generated for: ${email}`);
 
-    // In production, send this token via email
-    // For development, return it in response
-    const resetUrl = `${req.protocol}://${req.get(
-      "host"
-    )}/api/auth/reset-password/${resetToken}`;
+    // Create reset URL for frontend
+    const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:3000"}/reset-password?token=${resetToken}`;
 
-    res.status(200).json({
-      success: true,
-      message: "Password reset token generated",
-      resetToken, // Remove in production
-      resetUrl, // Remove in production
-    });
+    try {
+      // Send email
+      const transporter = createTransporter();
+
+      const mailOptions = {
+        from: `"Notely App" <${process.env.EMAIL_USER}>`,
+        to: email,
+        subject: "Password Reset Request",
+        html: `
+          <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+            <h2 style="color: #333;">Password Reset Request</h2>
+            <p>You requested a password reset for your Notely account.</p>
+            <p>Click the button below to reset your password:</p>
+            <a href="${resetUrl}"
+               style="display: inline-block; background-color: #3B82F6; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0;">
+               Reset Password
+            </a>
+            <p>Or copy and paste this link in your browser:</p>
+            <p style="word-break: break-all; color: #666;">${resetUrl}</p>
+            <p style="color: #666; font-size: 14px;">This link will expire in 10 minutes.</p>
+            <p style="color: #666; font-size: 14px;">If you didn't request this, please ignore this email.</p>
+          </div>
+        `,
+      };
+
+      await transporter.sendMail(mailOptions);
+
+      logger.info(`Password reset email sent to: ${email}`);
+
+      res.status(200).json({
+        success: true,
+        message: "Password reset email sent successfully!",
+      });
+    } catch (emailError) {
+      logger.error(`Email sending failed: ${emailError.message}`);
+
+      // Clear the reset token if email fails
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpire = undefined;
+      await user.save({ validateBeforeSave: false });
+
+      return res.status(500).json({
+        success: false,
+        message: "Email could not be sent. Please try again later.",
+      });
+    }
   } catch (error) {
     logger.error(`Forgot password error: ${error.message}`);
     next(error);
@@ -247,6 +306,209 @@ exports.resetPassword = async (req, res, next) => {
     });
   } catch (error) {
     logger.error(`Reset password error: ${error.message}`);
+    next(error);
+  }
+};
+
+// @desc    Get current user
+// @route   GET /api/auth/me
+// @access  Private
+exports.getMe = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        profileImage: user.profileImage,
+      },
+    });
+  } catch (error) {
+    logger.error(`Get me error: ${error.message}`);
+    next(error);
+  }
+};
+
+// @desc    Update user profile
+// @route   PUT /api/auth/profile
+// @access  Private
+exports.updateProfile = async (req, res, next) => {
+  try {
+    const { name, email } = req.body;
+
+    // Validation
+    if (!name || !email) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide name and email",
+      });
+    }
+
+    // Check if email is already taken by another user
+    const emailExists = await User.findOne({
+      email: email.toLowerCase(),
+      _id: { $ne: req.user.id },
+    });
+
+    if (emailExists) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is already taken",
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { name: name.trim(), email: email.toLowerCase() },
+      { new: true, runValidators: true },
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    logger.info(`Profile updated for user: ${user.email}`);
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        profileImage: user.profileImage,
+      },
+    });
+  } catch (error) {
+    logger.error(`Update profile error: ${error.message}`);
+    next(error);
+  }
+};
+
+// @desc    Change password
+// @route   PUT /api/auth/change-password
+// @access  Private
+exports.changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    // Validation
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide current password and new password",
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be at least 6 characters long",
+      });
+    }
+
+    // Get user with password
+    const user = await User.findById(req.user.id).select("+password");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Check current password
+    const isCurrentPasswordCorrect =
+      await user.comparePassword(currentPassword);
+
+    if (!isCurrentPasswordCorrect) {
+      return res.status(400).json({
+        success: false,
+        message: "Current password is incorrect",
+      });
+    }
+
+    // Update password
+    user.password = newPassword;
+    await user.save();
+
+    logger.info(`Password changed for user: ${user.email}`);
+
+    res.status(200).json({
+      success: true,
+      message: "Password changed successfully",
+    });
+  } catch (error) {
+    logger.error(`Change password error: ${error.message}`);
+    next(error);
+  }
+};
+
+// @desc    Update profile image
+// @route   PUT /api/auth/profile-image
+// @access  Private
+exports.updateProfileImage = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide an image file",
+      });
+    }
+
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Delete old profile image if exists
+    if (user.profileImage) {
+      const oldImagePath = path.join(
+        __dirname,
+        "..",
+        "uploads",
+        path.basename(user.profileImage),
+      );
+      if (fs.existsSync(oldImagePath)) {
+        fs.unlinkSync(oldImagePath);
+      }
+    }
+
+    // Update user with new image filename
+    user.profileImage = req.file.filename;
+    await user.save();
+
+    logger.info(`Profile image updated for user: ${user.email}`);
+
+    res.status(200).json({
+      success: true,
+      message: "Profile image updated successfully",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        profileImage: user.profileImage,
+      },
+    });
+  } catch (error) {
+    logger.error(`Update profile image error: ${error.message}`);
     next(error);
   }
 };

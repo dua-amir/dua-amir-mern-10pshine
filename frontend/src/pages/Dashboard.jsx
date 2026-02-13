@@ -5,9 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import toast from "react-hot-toast";
 import Sidebar from "../components/Sidebar";
 import NoteDetailView from "../components/NoteDetailView";
-import folderService from "../services/folderService";
 import {
-  Folder,
   PlusCircle,
   Star,
   Pin,
@@ -29,7 +27,7 @@ const NOTE_COLORS = [
 ];
 
 const Dashboard = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, getUserAvatar } = useAuth();
   const navigate = useNavigate();
   const [notes, setNotes] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -37,12 +35,9 @@ const Dashboard = () => {
   const [search, setSearch] = useState("");
   const [activeNote, setActiveNote] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
-  const [activeFolder, setActiveFolder] = useState(null);
-  const [folders, setFolders] = useState([]);
-  const [showNewFolder, setShowNewFolder] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [noteFilter, setNoteFilter] = useState("all"); // "all" | "favorites"
-  const [activeSection, setActiveSection] = useState("dashboard"); // "dashboard" | "all" | "favorites" | "folder"
+  const [activeSection, setActiveSection] = useState("dashboard"); // "dashboard" | "all" | "favorites"
   const menuRef = useRef();
 
   // Add motivational quotes
@@ -89,15 +84,6 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetchNotes();
-    const fetchFolders = async () => {
-      try {
-        const res = await folderService.getFolders();
-        setFolders(res.data);
-      } catch {
-        setFolders([]);
-      }
-    };
-    fetchFolders();
     // eslint-disable-next-line
   }, []);
 
@@ -203,7 +189,6 @@ const Dashboard = () => {
 
   // Add this function for dashboard navigation
   const goToDashboard = () => {
-    setActiveFolder(null);
     setNoteFilter("all");
     setActiveSection("dashboard");
   };
@@ -212,28 +197,15 @@ const Dashboard = () => {
     <div className="flex h-screen bg-white">
       {/* Sidebar */}
       <Sidebar
-        activeFolder={activeFolder}
-        setActiveFolder={(folder) => {
-          setActiveFolder(folder);
-          setActiveSection("folder");
-        }}
         onAllNotes={() => {
-          setActiveFolder(null);
           setNoteFilter("all");
           setActiveSection("all");
         }}
         onFavorites={() => {
-          setActiveFolder(null);
           setNoteFilter("favorites");
           setActiveSection("favorites");
         }}
-        onTrash={() => {
-          setActiveFolder(null);
-          setActiveSection("trash");
-        }}
         logoSrc="/assets/logo.png"
-        showNewFolder={showNewFolder}
-        setShowNewFolder={setShowNewFolder}
         className="bg-[#f8fafc]"
         activeSection={activeSection}
         onDashboard={goToDashboard}
@@ -262,9 +234,12 @@ const Dashboard = () => {
                 {user?.name || "User"}
               </span>
               <img
-                src={user?.avatar || "/assets/default-avatar.webp"}
+                src={getUserAvatar(user)}
                 alt="Profile"
                 className="w-9 h-9 rounded-full object-cover"
+                onError={(e) => {
+                  e.target.src = "/assets/default-avatar.webp";
+                }}
               />
             </span>
             <div className="relative" ref={menuRef}>
@@ -304,7 +279,7 @@ const Dashboard = () => {
         <div className="border-b border-gray-200 w-full" />
 
         {/* Welcome Section */}
-        {!activeFolder && activeSection === "dashboard" && (
+        {activeSection === "dashboard" && (
           <div className="px-10 pt-8">
             <div className="bg-white text-black p-6 rounded-lg shadow-md shadow-blue-100">
               <h2 className="text-4xl font-extrabold mb-4">
