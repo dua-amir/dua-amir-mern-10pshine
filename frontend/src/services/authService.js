@@ -10,10 +10,15 @@ const api = axios.create({
   },
 });
 
+// Helper function to get token
+const getToken = () => {
+  return localStorage.getItem("token");
+};
+
 // Request interceptor to add token to headers
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -86,8 +91,30 @@ const authService = {
   },
 
   // Change password
-  changePassword: async (data) => {
-    const response = await api.post("/auth/change-password", data);
+  changePassword: async (passwordData) => {
+    const response = await api.put("/auth/change-password", passwordData);
+    return response.data;
+  },
+
+  // Update profile
+  updateProfile: async (profileData) => {
+    const response = await api.put("/auth/profile", profileData);
+    if (response.data.user) {
+      localStorage.setItem("user", JSON.stringify(response.data.user));
+    }
+    return response.data;
+  },
+
+  // Update profile image
+  updateProfileImage: async (formData) => {
+    const response = await api.put("/auth/profile-image", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    if (response.data.user) {
+      localStorage.setItem("user", JSON.stringify(response.data.user));
+    }
     return response.data;
   },
 };
