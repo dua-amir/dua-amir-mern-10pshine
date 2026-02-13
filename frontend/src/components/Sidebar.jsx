@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { LayoutDashboard, Folder, Star, Trash2 } from "lucide-react";
+import { LayoutDashboard, Folder, Star } from "lucide-react";
 import folderService from "../services/folderService";
 
 const FOLDER_ICONS = [
@@ -57,95 +57,67 @@ const Sidebar = ({
   };
 
   return (
-    <aside className="w-60 bg-[#f8fafc] flex flex-col py-8 px-4">
-      {/* Large Logo */}
-      <div className="flex flex-col items-center mb-10">
+    <aside className="w-60 bg-[#f8fafc] flex flex-col py-8 px-4 justify-between">
+      <div>
+        {/* Large Logo */}
+        <div className="flex flex-col items-center mb-10">
+          <img
+            src={logoSrc}
+            alt="Notely Logo"
+            className="h-12 w-auto mb-2"
+            style={{
+              objectFit: "contain",
+            }}
+          />
+        </div>
+        <nav className="flex flex-col gap-2">
+          <button
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition ${
+              activeSection === "dashboard" ? "bg-gray-100" : ""
+            }`}
+            onClick={() => {
+              setActiveFolder(null);
+              if (onDashboard) onDashboard();
+            }}
+          >
+            <LayoutDashboard size={20} /> Dashboard
+          </button>
+          <button
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition ${
+              activeSection === "all" ? "bg-gray-100" : ""
+            }`}
+            onClick={() => {
+              setActiveFolder(null);
+              onAllNotes();
+            }}
+          >
+            <Folder size={20} /> All Notes
+          </button>
+          <button
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition ${
+              activeSection === "favorites" ? "bg-gray-100" : ""
+            }`}
+            onClick={() => {
+              setActiveFolder(null);
+              onFavorites();
+            }}
+          >
+            <Star size={20} className="text-yellow-500" /> Favorites
+          </button>
+        </nav>
+      </div>
+
+      {/* Added GIF at the bottom */}
+      <div className="flex flex-col items-center mt-4">
         <img
-          src={logoSrc}
-          alt="Notely Logo"
-          className="h-12 w-auto mb-2"
+          src="/assets/gifty.gif"
+          alt="Sidebar GIF"
+          className="h-80 w-auto mb-2"
           style={{
             objectFit: "contain",
           }}
         />
-      </div>
-      <nav className="flex flex-col gap-2">
-        <button
-          className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition ${
-            activeSection === "dashboard" ? "bg-gray-100" : ""
-          }`}
-          onClick={() => {
-            setActiveFolder(null);
-            if (onDashboard) onDashboard();
-          }}
-        >
-          <LayoutDashboard size={20} /> Dashboard
-        </button>
-        <button
-          className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition ${
-            activeSection === "all" ? "bg-gray-100" : ""
-          }`}
-          onClick={() => {
-            setActiveFolder(null);
-            onAllNotes();
-          }}
-        >
-          <Folder size={20} /> All Notes
-        </button>
-        <button
-          className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition ${
-            activeSection === "favorites" ? "bg-gray-100" : ""
-          }`}
-          onClick={() => {
-            setActiveFolder(null);
-            onFavorites();
-          }}
-        >
-          <Star size={20} className="text-yellow-500" /> Favorites
-        </button>
-        <button
-          className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition ${
-            activeSection === "trash" ? "bg-gray-100" : ""
-          }`}
-          onClick={onTrash}
-        >
-          <Trash2 size={20} className="text-red-500" /> Trash
-        </button>
-      </nav>
-      <div className="mt-8 mb-2 flex items-center justify-between">
-        <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-          Folders
-        </span>
-      </div>
-      <div className="flex flex-col gap-1 flex-1 overflow-y-auto">
-        {folders.map((folder) => {
-          const Icon = require("lucide-react")[folder.icon] || Folder;
-          return (
-            <button
-              key={folder._id}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition ${
-                activeSection === "folder" &&
-                activeFolder &&
-                activeFolder._id === folder._id
-                  ? "bg-blue-50"
-                  : ""
-              }`}
-              onClick={() => setActiveFolder(folder)}
-            >
-              <span
-                className="inline-flex items-center justify-center rounded-full"
-                style={{
-                  background: folder.color,
-                  width: 28,
-                  height: 28,
-                }}
-              >
-                <Icon size={18} className="text-white" />
-              </span>
-              <span className="ml-1">{folder.name}</span>
-            </button>
-          );
-        })}
+        <p className="text-sm text-gray-500">Developed by Dua</p>
       </div>
       {/* New Folder Modal */}
       {showNewFolder && (

@@ -42,8 +42,19 @@ const Dashboard = () => {
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [noteFilter, setNoteFilter] = useState("all"); // "all" | "favorites"
-  const [activeSection, setActiveSection] = useState("dashboard"); // "dashboard" | "all" | "favorites" | "trash" | "folder"
+  const [activeSection, setActiveSection] = useState("dashboard"); // "dashboard" | "all" | "favorites" | "folder"
   const menuRef = useRef();
+
+  // Add motivational quotes
+  const motivationalQuotes = [
+    "Believe in yourself and all that you are. Know that there is something inside you that is greater than any obstacle, and your potential is limited only by the scale of your own imagination.",
+    "Every day is a new beginning, a fresh canvas to paint your story. Take a deep breath, leave yesterday’s worries behind, and find the strength to start again with more wisdom than before.",
+    "Success is never final and failure is never fatal: It is the unwavering courage to continue, to learn from the falls, and to keep moving forward that truly defines your character and your future.",
+    "Dream big, dare to fail, and never settle for mediocrity. The greatest achievements in the world were once considered impossible until someone had the guts to try and the persistence to stay.",
+    "Your only limit is your mind; once you break the barriers of your own thoughts, you realize that the world has no walls. Challenge your fears, expand your vision, and the rest will follow.",
+  ];
+  const randomQuote =
+    motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];
 
   // Only one pane open at a time
   const openNoteDetail = (note) => {
@@ -225,7 +236,6 @@ const Dashboard = () => {
         setShowNewFolder={setShowNewFolder}
         className="bg-[#f8fafc]"
         activeSection={activeSection}
-        // Add this prop for dashboard navigation
         onDashboard={goToDashboard}
       />
 
@@ -236,7 +246,11 @@ const Dashboard = () => {
           <h1 className="text-3xl font-bold tracking-tight">MY NOTES</h1>
           <div className="flex-1 flex justify-center">
             <div className="w-full max-w-md">
-              <SearchBar value={search} onChange={setSearch} />
+              <SearchBar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by heading, content"
+              />
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -289,63 +303,32 @@ const Dashboard = () => {
         {/* Gray line under heading */}
         <div className="border-b border-gray-200 w-full" />
 
-        {/* Recent Folders: Only show on dashboard, not on all notes */}
+        {/* Welcome Section */}
         {!activeFolder && activeSection === "dashboard" && (
           <div className="px-10 pt-8">
-            <h2 className="text-lg font-semibold mb-3 text-gray-700">
-              Recent Folders
-            </h2>
-            <div className="flex gap-6 overflow-x-auto pb-2">
-              {folders.slice(0, 4).map((folder, idx) => {
-                const Icon = require("lucide-react")[folder.icon] || Folder;
-                return (
-                  <div
-                    key={folder._id}
-                    className="min-w-[160px] h-28 rounded-xl shadow-sm flex flex-col items-center justify-center"
-                    style={{ background: folder.color, opacity: 0.95 }}
-                  >
-                    <Icon size={32} className="mb-2 text-white" />
-                    <span className="font-semibold text-white">
-                      {folder.name}
-                    </span>
-                  </div>
-                );
-              })}
-              <button
-                className="min-w-[160px] h-28 rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 hover:bg-gray-100 transition"
-                onClick={() => setShowNewFolder(true)}
-              >
-                <PlusCircle size={32} />
-                <span className="mt-2 font-medium">New folder</span>
-              </button>
+            <div className="bg-white text-black p-6 rounded-lg shadow-md shadow-blue-100">
+              <h2 className="text-4xl font-extrabold mb-4">
+                Welcome, {user?.name || "User"}!
+              </h2>
+              <p className="text-lg font-light leading-relaxed">
+                {randomQuote.split(". ").map((line, index) => (
+                  <span key={index} className="block">
+                    {line.trim()}.
+                  </span>
+                ))}
+              </p>
             </div>
           </div>
         )}
 
-        {/* My Notes / Favorites / Trash / Folder Notes */}
+        {/* My Notes / Favorites / Folder Notes */}
         <div className="px-10 pt-8">
           <h2 className="text-lg font-semibold mb-3 text-gray-700">
-            {activeSection === "trash"
-              ? "Trash"
-              : noteFilter === "favorites"
-                ? "My Favorite Notes"
-                : "My Notes"}
+            {noteFilter === "favorites" ? "My Favorite Notes" : "My Notes"}
           </h2>
           <div className="border-b border-gray-200 mb-6" />
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {filteredNotes.length === 0 && activeSection === "trash" ? (
-              <div className="col-span-full flex flex-col items-center py-16">
-                <Trash2 size={48} className="text-red-300 mb-4" />
-                <div className="text-gray-400 text-lg">No notes in trash.</div>
-              </div>
-            ) : filteredNotes.length === 0 && noteFilter === "favorites" ? (
-              <div className="col-span-full flex flex-col items-center py-16">
-                <Star size={48} className="text-yellow-300 mb-4" />
-                <div className="text-gray-400 text-lg">
-                  No notes in favorites.
-                </div>
-              </div>
-            ) : filteredNotes.length === 0 ? (
+            {filteredNotes.length === 0 ? (
               <div className="col-span-full flex flex-col items-center py-16">
                 <img
                   src="/empty-notes.svg"
