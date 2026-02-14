@@ -23,3 +23,5 @@ A MERN stack application allowing users to manage private notes with secure auth
 
 1. Clone the repo.
 2. Follow the setup instructions in the `/backend` and `/frontend` directories.
+
+# update reame for sonar cube analysis to get quality gate compute
