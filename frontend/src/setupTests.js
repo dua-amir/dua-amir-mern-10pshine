@@ -12,8 +12,12 @@ jest.mock("./context/AuthContext", () => ({
 }));
 
 // Mock pages
-jest.mock("./pages/Login", () => () => <div>Login</div>);
-jest.mock("./pages/Signup", () => () => <div>Signup</div>);
-jest.mock("./pages/ForgotPassword", () => () => <div>ForgotPassword</div>);
-jest.mock("./pages/ResetPassword", () => () => <div>ResetPassword</div>);
-jest.mock("./pages/Dashboard", () => () => <div>Dashboard</div>);
+jest.mock("./pages/Login", () => () => <div>Login Component</div>);
+jest.mock("./pages/Signup", () => () => <div>Signup Component</div>);
+jest.mock("./pages/ForgotPassword", () => () => (
+  <div>ForgotPassword Component</div>
+));
+jest.mock("./pages/ResetPassword", () => () => (
+  <div>ResetPassword Component</div>
+));
+jest.mock("./pages/Dashboard", () => () => <div>Dashboard Component</div>);
