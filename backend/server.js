@@ -68,11 +68,16 @@ mongoose
   .connect(MONGO_URI)
   .then(() => {
     logger.info("Successfully connected to MongoDB");
-    app.listen(PORT, () => {
-      logger.info(`Server is running on port: ${PORT}`);
-    });
+    // Only listen if the file is run directly (not required as a module for testing)
+    if (process.env.NODE_ENV !== "test") {
+      app.listen(PORT, () => {
+        console.log(`Server is running on port: ${PORT}`);
+      });
+    }
   })
   .catch((err) => {
     logger.error("Error connecting to MongoDB:", err);
     process.exit(1);
   });
+
+module.exports = app;
